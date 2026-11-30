@@ -609,8 +609,8 @@ class StoreClass {
     return this._getOrFetch(cacheKey, 45000, async () => {
       try {
         const [history, dailyReports, shops] = await Promise.all([
-          this.getTargetHistory(null, y),
-          this.getDailyReports(),
+          this.getTargetHistory(shopId && shopId !== 'all' ? shopId : null, y),
+          this.getDailyReports(shopId && shopId !== 'all' ? { shopId, limit: 100 } : { limit: 100 }),
           this.getShops()
         ]);
 
@@ -744,8 +744,11 @@ class StoreClass {
       for (const r of reports) {
         const rDateStr = r.report_date || r.reportDate;
         if (!rDateStr) continue;
-        const d = new Date(rDateStr);
-        if (d.getFullYear() !== targetYear || (d.getMonth() + 1) !== targetMonth) continue;
+        const parts = String(rDateStr).slice(0, 10).split('-');
+        if (parts.length < 3) continue;
+        const rYear = parseInt(parts[0], 10);
+        const rMonth = parseInt(parts[1], 10);
+        if (rYear !== targetYear || rMonth !== targetMonth) continue;
         const rShopId = (r.shop_id || r.shopId || '').toString();
         if (shopId && rShopId !== shopId) continue;
 
@@ -810,7 +813,7 @@ class StoreClass {
         if (shopId && shopId !== 'all') params.shopId = shopId;
         const [histRes, dailyReports] = await Promise.all([
           ApiClient.get('/admin/targets/history', params),
-          this.getDailyReports()
+          this.getDailyReports(shopId && shopId !== 'all' ? { shopId, limit: 100 } : { limit: 100 })
         ]);
         const list = histRes?.data?.history || histRes?.data || (Array.isArray(histRes) ? histRes : []);
         if (Array.isArray(list)) {
@@ -996,13 +999,13 @@ class StoreClass {
     const cacheKey = `dailyReports:${typeof filterParams === 'string' ? filterParams : JSON.stringify(filterParams || {})}`;
     return this._getOrFetch(cacheKey, 30000, async () => {
       try {
-        let params = {};
+        let params = { limit: 100 };
         let filterShopId = null;
         if (typeof filterParams === 'string') {
-          params = { shopId: filterParams };
+          params.shopId = filterParams;
           filterShopId = filterParams;
         } else if (filterParams && typeof filterParams === 'object') {
-          params = { ...filterParams };
+          Object.assign(params, filterParams);
           if (filterParams.shopId) filterShopId = filterParams.shopId;
         }
         const res = await ApiClient.get('/admin/daily-reports', params).catch(() =>

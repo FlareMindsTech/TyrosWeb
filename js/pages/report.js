@@ -30,11 +30,11 @@ export async function renderReportPage(router, params = {}) {
   `;
 
   try {
-    const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+    const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
     const now = new Date();
     let currentYear = now.getFullYear();
     let currentMonth = now.getMonth() + 1; // 1-12
-    const todayStr = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+    const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 
     const [shops, allEntries, dailyReports, targetHistoryResult] = await Promise.all([
       Store.getShops(),
@@ -332,7 +332,7 @@ export async function renderReportPage(router, params = {}) {
     // 2. SINGLE SHOP 360 REPORT VIEW
     // =========================================================================
     async function renderSingleShopReport(selectedShop) {
-      const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+      const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
       let selectedMonthIdx = currentMonth - 1;
       let selectedYear = currentYear;
       let activeSubTab = 'targets'; // 'targets' | 'reports' | 'enquiries' | 'staff'
@@ -480,19 +480,19 @@ export async function renderReportPage(router, params = {}) {
 
           // 1. TARGETS PANEL
           if (activeSubTab === 'targets') {
-            const tyreTarget = Number(targetData.targetTyres ?? targetData.tyreTarget ?? 0);
-            const tyreAchieved = Number(targetData.achievedTyres ?? targetData.tyreAchieved ?? 0);
-            const tyrePct = targetData.tyresPercentage ?? (tyreTarget > 0 ? Math.round((tyreAchieved / tyreTarget) * 100) : 0);
-
-            const revTarget = Number(targetData.targetAmount ?? targetData.amountTarget ?? targetData.revenueTarget ?? 0);
-            const revAchieved = Number(targetData.achievedAmount ?? targetData.revenueAchieved ?? 0);
-            const revPct = targetData.amountPercentage ?? (revTarget > 0 ? Math.round((revAchieved / revTarget) * 100) : 0);
-
             // Aggregate Category Breakdown from currentMonthReports for this shop
             const fwCust = currentMonthReports.reduce((s, r) => s + Number(r.tyreCustomerQuantity ?? r.tyre_customer_quantity ?? 0), 0);
             const fwMech = currentMonthReports.reduce((s, r) => s + Number(r.tyreMechanicQuantity ?? r.tyre_mechanic_quantity ?? 0), 0);
-            const fwTotal = (fwCust + fwMech) || Number(targetData.achievedTyres ?? targetData.tyreAchieved ?? 0);
+            const fwTotal = (fwCust + fwMech);
             const fwTarget = Number(targetData.targetTyres || targetData.tyreTarget || 0);
+
+            const tyreTarget = fwTarget;
+            const tyreAchieved = (currentMonthReports.length > 0) ? fwTotal : Number(targetData.achievedTyres ?? targetData.tyreAchieved ?? 0);
+            const tyrePct = tyreTarget > 0 ? Math.round((tyreAchieved / tyreTarget) * 100) : 0;
+
+            const revTarget = Number(targetData.targetAmount ?? targetData.amountTarget ?? targetData.revenueTarget ?? 0);
+            const revAchieved = (currentMonthReports.length > 0) ? totalCollection : Number(targetData.achievedAmount ?? targetData.revenueAchieved ?? 0);
+            const revPct = revTarget > 0 ? Math.round((revAchieved / revTarget) * 100) : 0;
 
             const twCust = currentMonthReports.reduce((s, r) => s + Number(r.twoWheelerEnquiryCustomerQuantity ?? r.two_wheeler_enquiry_customer_quantity ?? 0), 0);
             const twMech = currentMonthReports.reduce((s, r) => s + Number(r.twoWheelerEnquiryMechanicQuantity ?? r.two_wheeler_enquiry_mechanic_quantity ?? 0), 0);
@@ -650,7 +650,7 @@ export async function renderReportPage(router, params = {}) {
               openEditTargetSheet(selectedShop, selectedYear, monthNum, targetData);
             });
 
-          // 2. DAILY REPORTS PANEL
+            // 2. DAILY REPORTS PANEL
           } else if (activeSubTab === 'reports') {
             panelEl.innerHTML = `
               <!-- Monthly Summary -->
@@ -685,9 +685,9 @@ export async function renderReportPage(router, params = {}) {
                     <div class="empty-state-desc">No reports were submitted for ${monthNames[selectedMonthIdx]} ${selectedYear}.</div>
                   </div>
                 ` : currentMonthReports.map(r => {
-                  const d = new Date(r.reportDate || r.report_date);
-                  const dateStr = d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
-                  return `
+              const d = new Date(r.reportDate || r.report_date);
+              const dateStr = d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
+              return `
                     <div class="manage-card report-item-card" data-id="${r.id}" style="cursor:pointer; transition:transform 0.15s ease;">
                       <div style="display:flex; justify-content:space-between; align-items:center;">
                         <div>
@@ -707,7 +707,7 @@ export async function renderReportPage(router, params = {}) {
                       </div>
                     </div>
                   `;
-                }).join('')}
+            }).join('')}
               </div>
             `;
 
@@ -718,7 +718,7 @@ export async function renderReportPage(router, params = {}) {
               });
             });
 
-          // 3. ENQUIRIES PANEL
+            // 3. ENQUIRIES PANEL
           } else if (activeSubTab === 'enquiries') {
             panelEl.innerHTML = `
               <div style="display:flex; flex-direction:column; gap:var(--space-3);">
@@ -758,7 +758,7 @@ export async function renderReportPage(router, params = {}) {
               });
             });
 
-          // 4. STAFF PANEL
+            // 4. STAFF PANEL
           } else if (activeSubTab === 'staff') {
             panelEl.innerHTML = `
               <div style="display:flex; flex-direction:column; gap:var(--space-3);">
@@ -768,9 +768,9 @@ export async function renderReportPage(router, params = {}) {
                     <div class="empty-state-desc">No employees assigned to this workshop branch.</div>
                   </div>
                 ` : shopUsers.map(u => {
-                  const uName = u.fullName || u.name || 'Staff Member';
-                  const uRole = (u.role || 'EMPLOYEE').toUpperCase();
-                  return `
+              const uName = u.fullName || u.name || 'Staff Member';
+              const uRole = (u.role || 'EMPLOYEE').toUpperCase();
+              return `
                     <div class="manage-card">
                       <div style="display:flex; justify-content:space-between; align-items:center;">
                         <div style="display:flex; align-items:center; gap:var(--space-3);">
@@ -792,7 +792,7 @@ export async function renderReportPage(router, params = {}) {
                       </div>
                     </div>
                   `;
-                }).join('')}
+            }).join('')}
               </div>
             `;
           }
@@ -807,7 +807,7 @@ export async function renderReportPage(router, params = {}) {
 
     // Modal: Targets & Goals for All Shops
     function openTargetsModal(shopsList, targetsList, year, month) {
-      const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+      const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
       const monthName = monthNames[month - 1] || 'Current Month';
       Sheet.open({
         title: 'Monthly Targets & Goals',
@@ -815,10 +815,10 @@ export async function renderReportPage(router, params = {}) {
         content: `
           <div style="display:flex; flex-direction:column; gap:var(--space-3);">
             ${shopsList.map(s => {
-              const target = targetsList.find(t => (t.shopId || '').toString() === (s.id || '').toString());
-              const tyre = target?.tyreTarget ?? target?.targetTyres ?? 0;
-              const rev = target?.amountTarget ?? target?.targetAmount ?? 0;
-              return `
+          const target = targetsList.find(t => (t.shopId || '').toString() === (s.id || '').toString());
+          const tyre = target?.tyreTarget ?? target?.targetTyres ?? 0;
+          const rev = target?.amountTarget ?? target?.targetAmount ?? 0;
+          return `
                 <div style="background:var(--bg-subtle); border-radius:var(--radius-lg); padding:var(--space-4);">
                   <div style="font-family:var(--font-display); font-size:16px; font-weight:700; color:var(--text-primary); margin-bottom:var(--space-2);">
                     ${UI.escape(s.name)}
@@ -835,7 +835,7 @@ export async function renderReportPage(router, params = {}) {
                   </div>
                 </div>
               `;
-            }).join('')}
+        }).join('')}
             <button id="save-all-targets-btn" class="btn-primary" style="margin-top:var(--space-2); width:100%;">
               Save All Targets
             </button>
