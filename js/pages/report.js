@@ -529,7 +529,7 @@ export async function renderReportPage(router, params = {}) {
             const revTotal = revCust || Number(targetData.achievedGoogleReview || 0);
             const googleRevTarget = Number(targetData.googleReviewTarget || 0);
 
-            const grandTyres = (fwTotal + a17Total) || totalTyresSold;
+            const grandTyres = fwTotal || totalTyresSold;
             const grandServices = (waTotal + twbTotal + roTotal) || totalServices;
 
             function renderBreakdownRow(name, cust, mech, total, target = 0) {
@@ -1012,7 +1012,7 @@ export async function renderReportPage(router, params = {}) {
       const revMech = 0;
       const revTotal = revCust;
 
-      const totalTyres = Number(report.totalTyres ?? report.total_tyres ?? (fwTotal + a17Total));
+      const totalTyres = Number(fwTotal || (report.totalTyres ?? report.total_tyres ?? 0));
       const totalServices = Number(report.totalServices ?? report.total_services ?? (waTotal + twbTotal + roTotal));
 
       function renderModalRow(name, cust, mech, total) {

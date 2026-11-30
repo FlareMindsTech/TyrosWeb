@@ -1016,8 +1016,8 @@ class StoreClass {
             const above17Cust = Number(r.above_17_inch_customer_quantity ?? r.above17InchCustomerQuantity ?? 0);
             const above17Mech = Number(r.above_17_inch_mechanic_quantity ?? r.above17InchMechanicQuantity ?? 0);
             const above17Tyres = above17Cust + above17Mech;
-            const computedTyres = custTyres + mechTyres + above17Tyres;
-            const totalTyres = Number(r.totalTyres ?? r.total_tyres ?? computedTyres);
+            // 4-Wheeler tyres only (do not add 17 inch and above tyres)
+            const totalTyres = custTyres + mechTyres;
 
             const twoWheelerCust = Number(r.two_wheeler_enquiry_customer_quantity ?? r.twoWheelerEnquiryCustomerQuantity ?? 0);
             const twoWheelerMech = Number(r.two_wheeler_enquiry_mechanic_quantity ?? r.twoWheelerEnquiryMechanicQuantity ?? 0);
