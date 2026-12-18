@@ -107,21 +107,6 @@ class ApiClientClass {
           clearTimeout(timeoutTimer);
           this.activeControllers.delete(controller);
 
-          // Handle 401 Unauthorized
-          if (res.status === 401) {
-            this.handleUnauthorized();
-            throw this.normalizeError(res, { message: 'Session expired. Please log in again.' });
-          }
-
-          // Handle 403 Forbidden
-          if (res.status === 403) {
-            let errJson;
-            try { errJson = await res.json(); } catch (_) {}
-            const msg = errJson?.message || 'Access denied by server policy.';
-            Toast.error(msg);
-            throw this.normalizeError(res, { message: msg });
-          }
-
           // Parse response
           let responseData = null;
           const contentType = res.headers.get('content-type') || '';
@@ -133,6 +118,22 @@ class ApiClientClass {
             }
           } else {
             responseData = await res.text();
+          }
+
+          // Handle 401 Unauthorized (never treat login/skipAuth 401 as "Session expired")
+          if (res.status === 401) {
+            if (!skipAuth && !endpoint.includes('auth/login') && !endpoint.includes('auth/logout')) {
+              this.handleUnauthorized();
+              throw this.normalizeError(res, { message: 'Session expired. Please log in again.' });
+            }
+            throw this.normalizeError(res, responseData || { message: 'Invalid phone number or password.' });
+          }
+
+          // Handle 403 Forbidden
+          if (res.status === 403) {
+            const msg = (typeof responseData === 'object' && responseData?.message) || 'Access denied by server policy.';
+            Toast.error(msg);
+            throw this.normalizeError(res, { message: msg });
           }
 
           if (!res.ok) {

@@ -257,9 +257,15 @@ export async function renderTyreMaster(router) {
       listEl.querySelectorAll('.toggle-product-input').forEach(chk => {
         chk.addEventListener('change', async (e) => {
           const id = e.target.dataset.id;
-          await Store.toggleTyreProduct(id);
-          products = await Store.getTyreProducts();
-          renderItems();
+          const prevChecked = !e.target.checked;
+          try {
+            await Store.toggleTyreProduct(id);
+            products = await Store.getTyreProducts(true);
+            renderItems();
+          } catch (err) {
+            e.target.checked = prevChecked;
+            UI.showToast(err.message || 'Failed to update product status', 'error');
+          }
         });
       });
     }

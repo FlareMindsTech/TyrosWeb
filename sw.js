@@ -1,5 +1,5 @@
 // Tyros Web Service Worker
-const CACHE_NAME = 'tyros-admin-v20';
+const CACHE_NAME = 'tyros-admin-v21';
 const STATIC_ASSETS = [
   './',
   './index.html',

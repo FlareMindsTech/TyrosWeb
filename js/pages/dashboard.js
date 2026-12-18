@@ -149,12 +149,38 @@ export function renderDashboardPage(router) {
     const notFittedCount = data.notFittedCount ?? 25;
     const noResponseCount = data.noResponseCount ?? 13;
 
-    const shopsList = availableShops.length > 0 ? availableShops : (data.shops || [
-      { name: 'Flareminds', pending: 0, id: '79e8a6f2-69ef-4753-a79a-2cf9d085cfdf' },
-      { name: 'Tyre Point', pending: 0, id: 'b29e752b-b9e0-4c41-897b-f1dfc931651f' },
-      { name: 'bharath', pending: 0, id: '6fd7141e-a2de-483a-ad87-fab9481dd54c' },
-      { name: 'pk shop', pending: 0, id: '4c275cab-0cb5-4ede-b942-3afbbc6ec6b8' }
-    ]);
+    const dashShops = Array.isArray(data.shops) ? data.shops : [];
+    const dashShopMap = new Map(
+      dashShops.map(s => [String(s.shopId || s.id || ''), s])
+    );
+
+    const shopsList = dashShops.length > 0
+      ? dashShops.map(s => ({ ...s, id: s.id || s.shopId }))
+      : availableShops.map(s => {
+          const matched = dashShopMap.get(String(s.id || s.shopId || ''));
+          return {
+            ...s,
+            pending: matched?.pending ?? matched?.pendingEnquiries ?? s.pending ?? 0
+          };
+        });
+
+    const maxShopPending = shopsList.reduce(
+      (max, s) => Math.max(max, Number(s.pending ?? s.pendingEnquiries ?? 0)),
+      0
+    );
+
+    const progressPeriodLabel = (
+      targetsData?.period ||
+      new Date().toLocaleString('en-US', { month: 'long', year: 'numeric' })
+    ).toUpperCase();
+    const daysLeft = Number(targetsData?.daysLeft ?? 0);
+    const revenueAchieved = Number(targetsData?.revenueAchieved ?? 0);
+    const revenueTarget = Number(targetsData?.revenueTarget ?? 0);
+    const revenuePercentage = Number(targetsData?.revenuePercentage ?? 0);
+    const tyreAchieved = Number(targetsData?.tyreAchieved ?? 0);
+    const tyreTarget = Number(targetsData?.tyreTarget ?? 0);
+    const tyrePercentage = Number(targetsData?.tyrePercentage ?? 0);
+    const serviceTargets = Array.isArray(targetsData?.services) ? targetsData.services : [];
 
     contentWrapper.innerHTML = `
       <!-- Pinned Dark Header (Mobile & Tablet) - Defect 1 Fixed: Clean circular buttons, NO orange blob -->
@@ -287,15 +313,15 @@ export function renderDashboardPage(router) {
         <!-- RIGHT COLUMN (Mobile: Sequential Bottom) -->
         <div class="dash-col-right">
           <!-- 4. Wide Targets Card -->
-          <div id="dash-targets-card" class="dash-targets-card" role="button" tabindex="0" title="Tap to open full targets breakdown">
+          <div id="dash-targets-card" class="dash-targets-card" role="button" tabindex="0" title="Tap to open reports &amp; targets">
             <div class="dash-targets-top-row">
               <div>
                 <div style="font-family:var(--font-display); font-size:12.5px; font-weight:700; color:var(--accent); text-transform:uppercase; letter-spacing:0.04em;">
-                  ALL SHOPS · OCTOBER 2026
+                  ALL SHOPS · ${UI.escape(progressPeriodLabel)}
                 </div>
                 <h3 class="dash-targets-title" style="margin-top:2px;">Current Month Progress</h3>
               </div>
-              <span class="dash-targets-badge">${targetsData?.daysLeft || 14} days left</span>
+              <span class="dash-targets-badge">${daysLeft} days left</span>
             </div>
 
             <!-- Revenue Target -->
@@ -303,11 +329,11 @@ export function renderDashboardPage(router) {
               <div style="display:flex; justify-content:space-between; align-items:baseline; font-size:13px; font-weight:600;">
                 <span style="color:var(--text-secondary);">Monthly Sales Target</span>
                 <span style="color:var(--status-completed); font-weight:700;">
-                  ₹${Number(targetsData?.revenueAchieved || 9343001).toLocaleString('en-IN')} / ₹${Number(targetsData?.revenueTarget || 61025400).toLocaleString('en-IN')} (${targetsData?.revenuePercentage || 15.3}%)
+                  ₹${revenueAchieved.toLocaleString('en-IN')} / ₹${revenueTarget.toLocaleString('en-IN')} (${revenuePercentage}%)
                 </span>
               </div>
               <div class="dash-progress-track">
-                <div class="dash-progress-fill" style="width:${Math.min(100, Math.max(3, targetsData?.revenuePercentage || 15.3))}%; background:var(--status-completed);"></div>
+                <div class="dash-progress-fill" style="width:${revenuePercentage > 0 ? Math.min(100, Math.max(3, revenuePercentage)) : 0}%; background:var(--status-completed);"></div>
               </div>
             </div>
 
@@ -316,11 +342,11 @@ export function renderDashboardPage(router) {
               <div style="display:flex; justify-content:space-between; align-items:baseline; font-size:13px; font-weight:600;">
                 <span style="color:var(--text-secondary);">Tyre Sales Target</span>
                 <span style="color:var(--accent); font-weight:700;">
-                  ${targetsData?.tyreAchieved || 146} / ${targetsData?.tyreTarget || 600} tyres (${targetsData?.tyrePercentage || 24.3}%)
+                  ${tyreAchieved} / ${tyreTarget} tyres (${tyrePercentage}%)
                 </span>
               </div>
               <div class="dash-progress-track">
-                <div class="dash-progress-fill" style="width:${Math.min(100, Math.max(3, targetsData?.tyrePercentage || 24.3))}%; background:var(--accent);"></div>
+                <div class="dash-progress-fill" style="width:${tyrePercentage > 0 ? Math.min(100, Math.max(3, tyrePercentage)) : 0}%; background:var(--accent);"></div>
               </div>
             </div>
 
@@ -328,15 +354,14 @@ export function renderDashboardPage(router) {
             <div style="border-top:1px solid var(--border-subtle); padding-top:12px;">
               <div style="font-size:12px; font-weight:600; color:var(--text-muted); margin-bottom:8px;">Additional Service Targets</div>
               <div style="display:flex; flex-wrap:wrap; gap:8px;">
-                <span style="font-size:11.5px; background:var(--bg-subtle); color:var(--text-primary); padding:3px 10px; border-radius:6px; font-weight:600;">
-                  2W Tyre: 62/25 (248%)
-                </span>
-                <span style="font-size:11.5px; background:var(--bg-subtle); color:var(--text-primary); padding:3px 10px; border-radius:6px; font-weight:600;">
-                  2W Balancing: 67/25 (268%)
-                </span>
-                <span style="font-size:11.5px; background:var(--bg-subtle); color:var(--text-primary); padding:3px 10px; border-radius:6px; font-weight:600;">
-                  Wheel Alignment: 101/25 (404%)
-                </span>
+                ${serviceTargets.length > 0
+                  ? serviceTargets.map(s => `
+                      <span style="font-size:11.5px; background:var(--bg-subtle); color:var(--text-primary); padding:3px 10px; border-radius:6px; font-weight:600;">
+                        ${UI.escape(s.name)}: ${Number(s.achieved ?? 0)}/${Number(s.target ?? 0)} (${Number(s.percentage ?? 0)}%)
+                      </span>
+                    `).join('')
+                  : `<span style="font-size:11.5px; color:var(--text-muted);">No additional service targets configured</span>`
+                }
               </div>
             </div>
           </div>
@@ -349,8 +374,13 @@ export function renderDashboardPage(router) {
             </div>
 
             <div style="display:flex; flex-direction:column; gap:12px;">
-              ${shopsList.map(shop => {
-                const count = shop.pending || shop.pendingEnquiries || 0;
+              ${shopsList.length === 0 ? `
+                <div style="font-size:12.5px; color:var(--text-muted); padding:8px 0;">No active shops found</div>
+              ` : shopsList.map(shop => {
+                const count = Number(shop.pending ?? shop.pendingEnquiries ?? 0);
+                const fillWidth = count > 0 && maxShopPending > 0
+                  ? `${Math.min(100, Math.max(8, Math.round((count / (maxShopPending * 1.2)) * 100)))}%`
+                  : '14px';
                 return `
                   <div class="dash-shop-row" data-shop-id="${shop.id || shop.shopId}">
                     <div class="dash-shop-row-header">
@@ -358,7 +388,7 @@ export function renderDashboardPage(router) {
                       <span style="font-size:12px; font-weight:600; color:var(--text-muted);">${count} pending</span>
                     </div>
                     <div class="dash-progress-track" style="height:5px; margin-top:2px;">
-                      <div class="dash-progress-fill" style="width:${count > 0 ? '40%' : '14px'}; background:var(--accent);"></div>
+                      <div class="dash-progress-fill" style="width:${fillWidth}; background:var(--accent);"></div>
                     </div>
                   </div>
                 `;
@@ -403,8 +433,8 @@ export function renderDashboardPage(router) {
     contentWrapper.querySelector('#dash-tyre-master-card')?.addEventListener('click', () => router.navigate('#/tyre-master'));
     contentWrapper.querySelector('#dash-car-master-card')?.addEventListener('click', () => router.navigate('#/car-master'));
 
-    // Targets card navigation
-    contentWrapper.querySelector('#dash-targets-card')?.addEventListener('click', () => router.navigate('#/targets'));
+    // Current Month Progress card -> Report page
+    contentWrapper.querySelector('#dash-targets-card')?.addEventListener('click', () => router.navigate('#/report'));
 
     // Manage link
     contentWrapper.querySelector('#dash-manage-link')?.addEventListener('click', () => router.navigate('#/manage'));
@@ -996,16 +1026,6 @@ export function renderDashboardPage(router) {
                 <div class="emp-kpi-num count-up" data-target="${summary.totalNotFitted ?? summary.totalLost ?? 0}">0</div>
                 <div class="emp-kpi-sub" style="color:#DC2626; font-weight:600;">Lost / Unfit</div>
               </div>
-
-              <!-- 6. Enquiries Created -->
-              <div class="emp-kpi-card" style="--kpi-color: #2563EB;">
-                <div class="emp-kpi-label">
-                  <span class="emp-kpi-dot"></span>
-                  <span>Enquiries Created</span>
-                </div>
-                <div class="emp-kpi-num count-up" data-target="${summary.totalEnquiriesCreated || 0}">0</div>
-                <div class="emp-kpi-sub" style="color:#2563EB; font-weight:600;">New Leads</div>
-              </div>
             </div>
 
             <!-- Employee Performance Table (Exact Admin UI Spec) -->
@@ -1020,14 +1040,13 @@ export function renderDashboardPage(router) {
                     <th class="text-center">Rescheduled</th>
                     <th class="text-center">No Response</th>
                     <th class="text-center">Not Fitted</th>
-                    <th class="text-center">Enquiries Created</th>
                     <th class="text-right">Action</th>
                   </tr>
                 </thead>
                 <tbody>
                   ${employees.length === 0 ? `
                     <tr>
-                      <td colspan="9" style="text-align:center; padding:32px 16px; color:var(--text-muted);">
+                      <td colspan="8" style="text-align:center; padding:32px 16px; color:var(--text-muted);">
                         <div style="font-size:24px; margin-bottom:6px;">📊</div>
                         <div style="font-weight:600;">No employee records found</div>
                         <div style="font-size:12px;">Try selecting another date range or workshop.</div>
@@ -1071,9 +1090,6 @@ export function renderDashboardPage(router) {
                         </td>
                         <td class="text-center">
                           <span class="emp-metric-badge emp-badge-red">${m.notFitted ?? m.lost ?? 0}</span>
-                        </td>
-                        <td class="text-center">
-                          <span class="emp-metric-badge emp-badge-blue">${m.enquiriesCreated ?? 0}</span>
                         </td>
                         <td class="text-right">
                           <button class="btn-view-activity" 

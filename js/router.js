@@ -13,7 +13,6 @@ export class HashRouter {
       '#/report': () => import('./pages/report.js?v=2.6.5').then(m => m.renderReportPage),
       '#/manage': () => import('./pages/manage.js?v=2.5.0').then(m => m.renderManagePage),
       '#/profile': () => import('./pages/profile.js?v=2.5.0').then(m => m.renderProfilePage),
-      '#/targets': () => import('./views/targets.js?v=2.5.0').then(m => m.renderTargets),
       '#/tyre-master': () => import('./views/tyreMaster.js?v=2.5.0').then(m => m.renderTyreMaster),
       '#/car-master': () => import('./views/carMaster.js?v=2.5.0').then(m => m.renderCarMaster),
       '#/calendar': () => import('./views/calendar.js?v=2.5.0').then(m => m.renderCalendar),
@@ -55,6 +54,12 @@ export class HashRouter {
 
     if (Auth.isAuthenticated() && path === '#/login') {
       window.location.hash = '#/dashboard';
+      return;
+    }
+
+    // Redirect retired #/targets page to #/report
+    if (path === '#/targets') {
+      window.location.hash = '#/report';
       return;
     }
 

@@ -295,7 +295,7 @@ class StoreClass {
 
   async downloadEnquiriesCsv() {
     const token = ApiClient.getToken();
-    const url = `${Config.getBaseUrl()}/admin/export/csv`;
+    const url = `${Config.apiBaseUrl}/admin/export/csv`;
     const res = await fetch(url, {
       headers: {
         'Authorization': `Bearer ${token}`
@@ -872,9 +872,9 @@ class StoreClass {
           }
         }
 
-        const s4wEnqTarget = matchingTargets.reduce((s, t) => s + t.fourWheelerEnquiryTarget, 0) || 25;
-        const s2wAlignTarget = matchingTargets.reduce((s, t) => s + t.twoWheelerAlignmentTarget, 0) || 25;
-        const sWheelAlignTarget = matchingTargets.reduce((s, t) => s + t.wheelAlignmentTarget, 0) || 25;
+        const s4wEnqTarget = matchingTargets.reduce((s, t) => s + t.fourWheelerEnquiryTarget, 0);
+        const s2wAlignTarget = matchingTargets.reduce((s, t) => s + t.twoWheelerAlignmentTarget, 0);
+        const sWheelAlignTarget = matchingTargets.reduce((s, t) => s + t.wheelAlignmentTarget, 0);
 
         const revenuePercentage = revenueTarget > 0 ? parseFloat(((revenueAchieved / revenueTarget) * 100).toFixed(1)) : 0;
         const tyrePercentage = tyreTarget > 0 ? parseFloat(((tyreAchieved / tyreTarget) * 100).toFixed(1)) : 0;
@@ -894,9 +894,9 @@ class StoreClass {
           tyreTarget,
           tyrePercentage,
           services: [
-            { name: '2W Tyre', achieved: s4wEnqAchieved, target: s4wEnqTarget, percentage: Math.round((s4wEnqAchieved / s4wEnqTarget) * 100) },
-            { name: '2W Balancing', achieved: s2wAlignAchieved, target: s2wAlignTarget, percentage: Math.round((s2wAlignAchieved / s2wAlignTarget) * 100) },
-            { name: 'Wheel Alignment', achieved: sWheelAlignAchieved, target: sWheelAlignTarget, percentage: Math.round((sWheelAlignAchieved / sWheelAlignTarget) * 100) }
+            { name: '2W Tyre', achieved: s4wEnqAchieved, target: s4wEnqTarget, percentage: s4wEnqTarget > 0 ? Math.round((s4wEnqAchieved / s4wEnqTarget) * 100) : 0 },
+            { name: '2W Balancing', achieved: s2wAlignAchieved, target: s2wAlignTarget, percentage: s2wAlignTarget > 0 ? Math.round((s2wAlignAchieved / s2wAlignTarget) * 100) : 0 },
+            { name: 'Wheel Alignment', achieved: sWheelAlignAchieved, target: sWheelAlignTarget, percentage: sWheelAlignTarget > 0 ? Math.round((sWheelAlignAchieved / sWheelAlignTarget) * 100) : 0 }
           ]
         };
       }
@@ -943,9 +943,9 @@ class StoreClass {
         achievedRoWater: shopTarget.achievedRoWater,
         achievedAbove17: shopTarget.achievedAbove17,
         services: [
-          { name: '2W Tyre', achieved: shopTarget.achieved4wEnq, target: shopTarget.fourWheelerEnquiryTarget || 25, percentage: shopTarget.fourWheelerEnquiryTarget > 0 ? Math.round((shopTarget.achieved4wEnq / shopTarget.fourWheelerEnquiryTarget) * 100) : 0 },
-          { name: '2W Balancing', achieved: shopTarget.achieved2wAlign, target: shopTarget.twoWheelerAlignmentTarget || 25, percentage: shopTarget.twoWheelerAlignmentTarget > 0 ? Math.round((shopTarget.achieved2wAlign / shopTarget.twoWheelerAlignmentTarget) * 100) : 0 },
-          { name: 'Wheel Alignment', achieved: shopTarget.achievedWheelAlign, target: shopTarget.wheelAlignmentTarget || 25, percentage: shopTarget.wheelAlignmentTarget > 0 ? Math.round((shopTarget.achievedWheelAlign / shopTarget.wheelAlignmentTarget) * 100) : 0 }
+          { name: '2W Tyre', achieved: shopTarget.achieved4wEnq, target: shopTarget.fourWheelerEnquiryTarget || 0, percentage: shopTarget.fourWheelerEnquiryTarget > 0 ? Math.round((shopTarget.achieved4wEnq / shopTarget.fourWheelerEnquiryTarget) * 100) : 0 },
+          { name: '2W Balancing', achieved: shopTarget.achieved2wAlign, target: shopTarget.twoWheelerAlignmentTarget || 0, percentage: shopTarget.twoWheelerAlignmentTarget > 0 ? Math.round((shopTarget.achieved2wAlign / shopTarget.twoWheelerAlignmentTarget) * 100) : 0 },
+          { name: 'Wheel Alignment', achieved: shopTarget.achievedWheelAlign, target: shopTarget.wheelAlignmentTarget || 0, percentage: shopTarget.wheelAlignmentTarget > 0 ? Math.round((shopTarget.achievedWheelAlign / shopTarget.wheelAlignmentTarget) * 100) : 0 }
         ]
       };
     }, forceRefresh);
@@ -1306,6 +1306,24 @@ class StoreClass {
     const res = await ApiClient.patch(`/admin/tyre-products/${id}/deactivate`);
     this.invalidate('master:tyreProducts');
     return res;
+  }
+
+  async _toggleActiveItem(items, id, deactivateFn, activateFn) {
+    const item = items.find(entry => entry.id === id);
+    if (!item) return null;
+    return item.isActive
+      ? await deactivateFn(id)
+      : await activateFn(id);
+  }
+
+  async toggleTyreProduct(id) {
+    const products = await this.getTyreProducts();
+    return await this._toggleActiveItem(
+      products,
+      id,
+      (itemId) => this.deactivateTyreProduct(itemId),
+      (itemId) => this.activateTyreProduct(itemId)
+    );
   }
 
   // 7.4 Car Brands

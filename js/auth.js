@@ -28,9 +28,12 @@ class AuthManager {
 
     // Listen for unauthorized 401 event dispatched by ApiClient
     window.addEventListener('tyros:unauthorized', () => {
+      const hadSession = this.isAuthenticated();
       this.clearSession();
-      Toast.error('Session expired. Please log in again.');
-      window.location.hash = '#/login';
+      if (hadSession || (window.location.hash && window.location.hash !== '#/login')) {
+        Toast.error('Session expired. Please log in again.');
+        window.location.hash = '#/login';
+      }
     });
   }
 

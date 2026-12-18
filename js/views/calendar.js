@@ -7,8 +7,9 @@ export async function renderCalendar(router) {
   const container = document.createElement('div');
   container.className = 'view-screen';
 
-  const shopId = Auth.getActiveShopId();
-  const allEntries = await Store.getEntries(shopId);
+  const activeUser = Auth.getUser();
+  const shopId = activeUser?.activeShopId || null;
+  const allEntries = await Store.getEntries(shopId ? { shopId, limit: 100 } : { limit: 100 });
 
   let viewDate = new Date();
   let selectedDate = new Date();
@@ -173,7 +174,8 @@ export async function renderCalendar(router) {
         </div>
       `;
       row.querySelector('.status-row-info').addEventListener('click', () => {
-        router.navigate(`/employee/entry/${entry.id}`);
+        const searchTerm = entry.mobileNumber || entry.customerName || '';
+        router.navigate(searchTerm ? `#/entries?search=${encodeURIComponent(searchTerm)}` : '#/entries');
       });
       dayEntriesEl.appendChild(row);
     });
@@ -189,7 +191,13 @@ export async function renderCalendar(router) {
     renderMonth();
   });
 
-  container.querySelector('#cal-back-btn').addEventListener('click', () => router.back());
+  container.querySelector('#cal-back-btn').addEventListener('click', () => {
+    if (window.history.length > 1) {
+      window.history.back();
+    } else {
+      router.navigate('#/dashboard');
+    }
+  });
 
   renderMonth();
   return container;

@@ -31,7 +31,24 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
   }
 
-  // 3. Update desktop user profile label on auth change
+  // 3. Wire Desktop Global Search Bar
+  const desktopSearchInput = document.getElementById('desktop-global-search');
+  if (desktopSearchInput) {
+    desktopSearchInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        const query = desktopSearchInput.value.trim();
+        const targetHash = query ? `#/entries?search=${encodeURIComponent(query)}` : '#/entries';
+        if (window.location.hash === targetHash) {
+          Router.handleRouting();
+        } else {
+          Router.navigate(targetHash);
+        }
+      }
+    });
+  }
+
+  // 4. Update desktop user profile label on auth change
   const updateDesktopUser = () => {
     const user = Auth.getUser();
     const badge = document.getElementById('desktop-user-badge');

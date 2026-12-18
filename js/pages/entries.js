@@ -22,7 +22,11 @@ export async function renderEntriesPage(router, params = {}) {
     if (!selectedCustomEndDate) selectedCustomEndDate = selectedCustomStartDate;
     if (!selectedCustomStartDate) selectedCustomStartDate = selectedCustomEndDate;
   }
-  let searchQuery = '';
+  let searchQuery = (params.search || '').trim();
+  const desktopGlobalSearch = document.getElementById('desktop-global-search');
+  if (desktopGlobalSearch && params.search !== undefined) {
+    desktopGlobalSearch.value = searchQuery;
+  }
   let allEntries = [];
   let shops = [];
   let isFetching = false;
@@ -993,6 +997,8 @@ export async function renderEntriesPage(router, params = {}) {
     const searchInput = container.querySelector('#entries-search-input');
     searchInput?.addEventListener('input', UI.debounce((e) => {
       searchQuery = e.target.value.trim();
+      const globalInput = document.getElementById('desktop-global-search');
+      if (globalInput) globalInput.value = searchQuery;
       renderUI();
     }, 300));
 
